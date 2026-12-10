@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- DATA: Claude fills in only this block. It is at the top so only these lines need reading. -->
+<script>
+const SHEET = {
+  ticket: "U-000",
+  title: "What is being tested",
+  url: "https://localhost:00000",
+  intro: "Why these tests need a person, and anything to do before starting.",
+  tests: [
+    {
+      id: "M1",
+      title: "Short name of the test",
+      who: "Log in or simulate as: role + account (never a password)",
+      data: "The test record to use, e.g. StudentID or a page filter",
+      steps: ["Open ...", "Click ...", "Check ..."],
+      expected: "What you should see"
+    }
+  ]
+};
+</script>
+<!-- END DATA -->
+<title>Manual test sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* VOICE  work: an internal QA tool for developers
+   IDEA   a printed inspection sheet: ruled sections, numbered checks, a tally strip at the top
+   PICTURE the run strip: one cell per test, filled as results come in, the current test marked in safety yellow
+   COLOUR white ground, black ink, concrete planes, vermilion for fail, hatching for blocked, safety yellow for "you are here"
+   TYPE   Hanken Grotesk for everything, JetBrains Mono only for test IDs and the URL
+   LAYOUT title and count on one line, the strip full width under it (sticky), then one column of ruled tests */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#141413);--ink:light-dark(#121211,#ececea);--muted:light-dark(#5e5e5a,#a3a39e);
+  --plane:light-dark(#ecece8,#232321);--rule:light-dark(#121211,#ececea);--hair:light-dark(#d8d8d4,#34342f);
+  --pass:light-dark(#121211,#ececea);--on-pass:light-dark(#ffffff,#141413);--fail:#e0401f;--here:#ffe600;
+  --font:"Hanken Grotesk",system-ui,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(24px,4vw)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+.top{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;padding:32px 0 20px}
+.titles{flex:1 1 420px}
+.ticket{font-size:14px;color:var(--muted)}
+h1{margin:4px 0 0;font-size:clamp(28px,4vw,40px);line-height:1.08;letter-spacing:-.02em;font-weight:800}
+.app{margin-top:8px;font-size:14px;color:var(--muted)}
+.app a{font-family:var(--mono);color:var(--ink)}
+.tally{text-align:right}
+.tally .big{font-size:clamp(36px,5vw,52px);font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tally .big span{color:var(--muted);font-weight:500}
+.tally .sub{font-size:14px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.primary{background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;padding:12px 18px;border-radius:4px;transition:opacity .15s}
+.primary:hover{opacity:.85}
+
+.dock{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--rule)}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:4px;padding:12px 0 10px}
+.cell{height:44px;border:1px solid var(--hair);border-radius:3px;display:flex;flex-direction:column;justify-content:center;padding:0 8px;text-align:left;position:relative;transition:background-color .15s}
+.cell .mono{font-size:12px;font-weight:700}
+.cell small{font-size:11px;color:var(--muted)}
+.cell.pass{background:var(--pass);border-color:var(--pass);color:var(--on-pass)}.cell.pass small{color:inherit;opacity:.75}
+.cell.fail{background:var(--fail);border-color:var(--fail);color:#fff}.cell.fail small{color:inherit;opacity:.85}
+.cell.blocked{background:repeating-linear-gradient(135deg,var(--plane) 0 6px,var(--hair) 6px 8px);border-color:var(--muted)}
+.cell.here::after{content:"";position:absolute;left:-1px;right:-1px;bottom:-7px;height:4px;background:var(--here)}
+.bar{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:0 0 10px;font-size:14px}
+.opts{display:flex;gap:14px;flex-wrap:wrap}
+.opts button{color:var(--muted);font-weight:600;padding:2px 0;border-bottom:2px solid transparent}
+.opts button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.opts button:hover{color:var(--ink)}
+.sep{width:1px;height:18px;background:var(--hair)}
+.keys{margin-left:auto;color:var(--muted);font-size:13px}
+kbd{font:700 11px var(--mono);border:1px solid var(--hair);border-radius:3px;padding:1px 5px;color:var(--ink)}
+
+main{padding:8px 0 80px}
+.intro{max-width:68ch;margin:20px 0 8px;color:var(--muted)}
+.done{display:none;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:var(--plane);padding:14px 16px;border-radius:4px;margin:16px 0 0;font-weight:700}
+.done.show{display:flex}
+
+.test{display:grid;grid-template-columns:96px minmax(0,1fr);gap:24px;padding:28px 0;border-top:1px solid var(--hair);scroll-margin-top:150px}
+.test:first-of-type{border-top:0}
+.test .num{font:800 30px/1 var(--font);letter-spacing:-.02em}
+.test .state{display:inline-block;margin-top:10px;font-size:13px;font-weight:700;padding:2px 8px;border-radius:3px;border:1px solid var(--hair);color:var(--muted)}
+.state.pass{background:var(--pass);color:var(--on-pass);border-color:var(--pass)}
+.state.fail{background:var(--fail);color:#fff;border-color:var(--fail)}
+.state.blocked{background:repeating-linear-gradient(135deg,var(--plane) 0 5px,var(--hair) 5px 7px);color:var(--ink);border-color:var(--muted)}
+.test.here .num{box-shadow:inset 0 -10px 0 var(--here)}
+h2{margin:0 0 12px;font-size:21px;line-height:1.25;font-weight:700;letter-spacing:-.01em}
+.facts{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 16px;margin:0 0 16px;font-size:15px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0}
+.copy{margin-left:10px;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:var(--muted)}
+.copy:hover{color:var(--ink)}
+.steps{list-style:none;margin:0 0 16px;padding:0;border-top:1px solid var(--hair)}
+.steps li{border-bottom:1px solid var(--hair)}
+.steps label{display:grid;grid-template-columns:28px 22px minmax(0,1fr);align-items:start;gap:8px;padding:9px 0;cursor:pointer}
+.steps .n{font:700 13px/1.7 var(--mono);color:var(--muted)}
+.steps input{appearance:none;width:18px;height:18px;margin:3px 0 0;border:2px solid var(--ink);border-radius:2px;display:grid;place-content:center;cursor:pointer}
+.steps input:checked{background:var(--ink)}
+.steps input:checked::after{content:"";width:5px;height:9px;border:solid var(--bg);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.steps li.ticked .t{color:var(--muted);text-decoration:line-through}
+.expected{background:var(--plane);border-radius:4px;padding:12px 16px;margin-bottom:16px}
+.expected b{display:block;font-size:13px;margin-bottom:2px}
+.prev{font-size:14px;color:var(--muted);margin-bottom:10px}
+.result{display:flex;gap:8px;flex-wrap:wrap}
+.pick{min-width:116px;height:44px;border:2px solid var(--ink);border-radius:4px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background-color .15s,color .15s}
+.pick kbd{border-color:currentColor;color:inherit;opacity:.6}
+.pick:hover{background:var(--plane)}
+.pick.pass.on{background:var(--pass);color:var(--on-pass);border-color:var(--pass)}
+.pick.fail{border-color:var(--fail);color:var(--fail)}
+.pick.fail.on{background:var(--fail);color:#fff}
+.pick.blocked.on{background:repeating-linear-gradient(135deg,var(--plane) 0 6px,var(--hair) 6px 8px)}
+textarea{display:block;width:100%;margin-top:10px;min-height:48px;resize:vertical;border:1px solid var(--hair);border-radius:4px;padding:10px 12px;font:15px/1.5 var(--font);color:var(--ink);background:var(--bg)}
+textarea:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.need textarea{border:2px solid var(--fail)}
+.hint{display:none;margin-top:6px;font-size:14px;color:var(--fail);font-weight:600}
+.need .hint{display:block}
+.empty{padding:40px 0;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;padding:10px 16px;border-radius:4px;opacity:0;transition:opacity .15s;pointer-events:none}
+.toast.show{opacity:1}
+
+@media (max-width:700px){.test{grid-template-columns:minmax(0,1fr);gap:8px}.test .side{display:flex;align-items:center;gap:12px}.test .state{margin:0}.tally{text-align:left}.keys{display:none}.facts{grid-template-columns:minmax(0,1fr)}.facts dt{margin-top:6px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.dock{position:static}.primary,.bar,.copy,.done,.result kbd{display:none!important}.test{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="titles">
+      <div class="ticket mono" id="ticket"></div>
+      <h1 id="title"></h1>
+      <div class="app">Testing on <a id="url" target="_blank" rel="noopener"></a><button class="copy" data-copy-url>Copy</button></div>
+    </div>
+    <div class="tally"><div class="big" id="big"></div><div class="sub" id="sub"></div></div>
+    <button class="primary" data-copy-results>Copy results for Claude</button>
+  </div>
+</div>
+
+<div class="dock">
+  <div class="wrap">
+    <div class="strip" id="strip" aria-label="Tests in this round"></div>
+    <div class="bar">
+      <div class="opts" id="rounds"></div>
+      <button class="opts" id="newRound" style="color:var(--muted);font-weight:600">+ New round</button>
+      <span class="sep"></span>
+      <div class="opts" id="filters"><button data-filter="all">All</button><button data-filter="todo">To do</button><button data-filter="fail">Failed</button><button data-filter="pass">Passed</button></div>
+      <span class="keys"><kbd>J</kbd> <kbd>K</kbd> move <kbd>P</kbd> <kbd>F</kbd> <kbd>B</kbd> result <kbd>N</kbd> note</span>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <p class="intro" id="intro"></p>
+  <div class="done" id="done"><span>Every test in this round has a result. Copy them and paste after /test.</span><button class="primary" data-copy-results>Copy results for Claude</button></div>
+  <div id="tests"></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const key = "manual-test:" + SHEET.ticket;
+const state = Object.assign({ rounds:[{}], current:0, filter:"all", focus:0 }, JSON.parse(localStorage.getItem(key) || "{}"));
+const save = () => localStorage.setItem(key, JSON.stringify(state));
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const LABEL = { pass:"Pass", fail:"Fail", blocked:"Blocked" };
+const round = () => state.rounds[state.current];
+const res = id => round()[id] || (round()[id] = {});
+const statusOf = id => (round()[id] || {}).status;
+
+const visible = () => SHEET.tests.filter(t => {
+  const s = statusOf(t.id);
+  return state.filter === "todo" ? !s : state.filter === "fail" ? (s === "fail" || s === "blocked") : state.filter === "pass" ? s === "pass" : true;
+});
+const focusedId = () => (visible()[state.focus] || {}).id;
+
+function renderTop() {
+  document.title = SHEET.ticket + " manual test";
+  $("ticket").textContent = SHEET.ticket + "  /  manual test sheet";
+  $("title").textContent = SHEET.title;
+  $("url").textContent = SHEET.url; $("url").href = SHEET.url;
+  $("intro").textContent = SHEET.intro;
+  $("rounds").innerHTML = state.rounds.map((_, i) => `<button class="${i === state.current ? "on" : ""}" data-round="${i}">Round ${i + 1}</button>`).join("");
+  document.querySelectorAll("#filters button").forEach(b => b.classList.toggle("on", b.dataset.filter === state.filter));
+  renderTally();
+}
+
+function renderTally() {
+  const n = SHEET.tests.length, c = { pass:0, fail:0, blocked:0 };
+  SHEET.tests.forEach(t => { const s = statusOf(t.id); if (s) c[s]++; });
+  const done = c.pass + c.fail + c.blocked, here = focusedId();
+  $("big").innerHTML = `${done}<span>/${n}</span>`;
+  $("sub").textContent = `${c.pass} passed, ${c.fail} failed, ${c.blocked} blocked`;
+  $("strip").innerHTML = SHEET.tests.map(t => {
+    const s = statusOf(t.id);
+    return `<button class="cell ${s || ""} ${t.id === here ? "here" : ""}" data-jump="${esc(t.id)}" title="${esc(t.title)}"><span class="mono">${esc(t.id)}</span><small>${LABEL[s] || "To do"}</small></button>`;
+  }).join("");
+  $("done").classList.toggle("show", n > 0 && done === n);
+}
+
+function renderTests() {
+  const prev = state.current > 0 ? state.rounds[state.current - 1] : null, list = visible();
+  state.focus = Math.min(state.focus, Math.max(list.length - 1, 0));
+  $("tests").innerHTML = list.length ? list.map((t, i) => {
+    const r = round()[t.id] || {}, p = prev && prev[t.id], ticks = r.steps || [];
+    const need = (r.status === "fail" || r.status === "blocked") && !(r.note || "").trim();
+    return `<section class="test ${i === state.focus ? "here" : ""} ${need ? "need" : ""}" id="t-${esc(t.id)}" data-id="${esc(t.id)}" data-idx="${i}">
+      <div class="side"><div class="num">${esc(t.id)}</div><span class="state ${r.status || ""}">${LABEL[r.status] || "To do"}</span></div>
+      <div>
+        <h2>${esc(t.title)}</h2>
+        <dl class="facts"><dt>Log in as</dt><dd>${esc(t.who)}</dd><dt>Test data</dt><dd>${esc(t.data)}<button class="copy" data-copy="${esc(t.data)}">Copy</button></dd></dl>
+        <ol class="steps">${t.steps.map((s, k) => `<li class="${ticks[k] ? "ticked" : ""}"><label><span class="n">${k + 1}</span><input type="checkbox" data-step="${k}" ${ticks[k] ? "checked" : ""}><span class="t">${esc(s)}</span></label></li>`).join("")}</ol>
+        <div class="expected"><b>You should see</b>${esc(t.expected)}</div>
+        ${p ? `<div class="prev">Round ${state.current}: ${LABEL[p.status] || "not run"}${p.note ? ". " + esc(p.note) : ""}</div>` : ""}
+        <div class="result">${Object.keys(LABEL).map(s => `<button class="pick ${s} ${r.status === s ? "on" : ""}" data-status="${s}" aria-pressed="${r.status === s}">${LABEL[s]} <kbd>${s[0].toUpperCase()}</kbd></button>`).join("")}</div>
+        <textarea data-note="${esc(t.id)}" placeholder="What did you see?" aria-label="Note for ${esc(t.id)}">${esc(r.note)}</textarea>
+        <div class="hint">Write what you saw, so the cause can be found.</div>
+      </div>
+    </section>`;
+  }).join("") : `<p class="empty">No tests match this filter. Choose All to see every test.</p>`;
+}
+
+const render = () => { renderTop(); renderTests(); };
+
+function markHere() {
+  document.querySelectorAll(".test").forEach((c, k) => c.classList.toggle("here", k === state.focus));
+  renderTally();
+}
+
+function focusCard(i, scroll = true) {
+  const cards = document.querySelectorAll(".test"); if (!cards.length) return;
+  state.focus = Math.max(0, Math.min(i, cards.length - 1)); markHere();
+  if (scroll) cards[state.focus].scrollIntoView({ block:"start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+function setStatus(id, status) {
+  const r = res(id); r.status = r.status === status ? undefined : status; save();
+  const idx = state.focus; renderTests(); renderTally();
+  if (r.status === "pass" && state.filter === "all") focusCard(idx + 1);
+  else if (r.status && r.status !== "pass") { const n = document.querySelector(`[data-note="${CSS.escape(id)}"]`); if (n && !n.value.trim()) n.focus(); }
+}
+
+const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2000); };
+async function copyText(text, msg) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  toast(msg);
+}
+const resultsText = () => [`Manual test results ${SHEET.ticket}, round ${state.current + 1}`, "", "| Test | Result | What I saw |", "|---|---|---|",
+  ...SHEET.tests.map(t => { const r = round()[t.id] || {}; return `| ${t.id} | ${LABEL[r.status] || "Not run"} | ${(r.note || "").replace(/\|/g, "/").replace(/\n/g, " ")} |`; })].join("\n");
+
+document.addEventListener("click", e => {
+  const card = e.target.closest(".test");
+  if (card && Number(card.dataset.idx) !== state.focus) { state.focus = Number(card.dataset.idx); markHere(); }
+  const el = e.target.closest("button"); if (!el) return;
+  if (el.dataset.status) return setStatus(card.dataset.id, el.dataset.status);
+  if (el.dataset.copy !== undefined) return copyText(el.dataset.copy, "Test data copied");
+  if (el.hasAttribute("data-copy-url")) return copyText(SHEET.url, "URL copied");
+  if (el.hasAttribute("data-copy-results")) return copyText(resultsText(), "Copied. Paste it after /test " + SHEET.ticket);
+  if (el.dataset.jump) { if (state.filter !== "all") { state.filter = "all"; save(); render(); } return focusCard(SHEET.tests.findIndex(t => t.id === el.dataset.jump)); }
+  if (el.dataset.round !== undefined) { state.current = Number(el.dataset.round); state.focus = 0; save(); return render(); }
+  if (el.dataset.filter) { state.filter = el.dataset.filter; state.focus = 0; save(); return render(); }
+  if (el.id === "newRound") { state.rounds.push({}); state.current = state.rounds.length - 1; state.filter = "all"; state.focus = 0; save(); render(); return toast("Round " + (state.current + 1) + " started"); }
+});
+
+document.addEventListener("change", e => {
+  if (e.target.dataset.step === undefined) return;
+  const r = res(e.target.closest(".test").dataset.id); r.steps = r.steps || [];
+  r.steps[e.target.dataset.step] = e.target.checked; save();
+  e.target.closest("li").classList.toggle("ticked", e.target.checked);
+});
+
+document.addEventListener("input", e => {
+  const id = e.target.dataset.note; if (!id) return;
+  const r = res(id); r.note = e.target.value; save();
+  e.target.closest(".test").classList.toggle("need", (r.status === "fail" || r.status === "blocked") && !r.note.trim());
+});
+
+document.addEventListener("keydown", e => {
+  if (e.target.matches("textarea")) { if (e.key === "Escape") e.target.blur(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const card = document.querySelectorAll(".test")[state.focus], k = e.key.toLowerCase(), map = { p:"pass", f:"fail", b:"blocked" };
+  if (k === "j" || e.key === "ArrowDown") { e.preventDefault(); focusCard(state.focus + 1); }
+  else if (k === "k" || e.key === "ArrowUp") { e.preventDefault(); focusCard(state.focus - 1); }
+  else if (card && map[k]) setStatus(card.dataset.id, map[k]);
+  else if (card && k === "n") { e.preventDefault(); card.querySelector("textarea").focus(); }
+});
+
+render();
+}
+</script>
+</body>
+</html>

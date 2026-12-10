@@ -1,0 +1,7 @@
+# Personal settings (your repo paths)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Your tickets stay on your machine; only the template is shared
+tickets/*
+!tickets/_template/
