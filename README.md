@@ -21,7 +21,24 @@ This repo is private: it names internal servers and describes our apps. Don't co
    powershell -ExecutionPolicy Bypass -File .\setup.ps1
    ```
    It checks your tools (Claude Code, Git, .NET, sqlcmd, test DB access, Node.js, Playwright CLI) and says how to get anything missing. It offers to install Playwright CLI for browser tests; nothing installs without your "y".
-   Then it asks where your repos are and tells Claude (saved in `.claude\settings.local.json`, only on your machine).
+   Then it asks which repos Claude may work in: the team apps and your own projects. Saved only on your machine (`.claude\settings.local.json`, plus a "My repos" table in `CLAUDE.local.md` so Claude knows their names).
+
+### Choose your repos
+Setup lists every repo in the folder you give and you pick by number (`1,3` or `all`). Then a menu:
+
+| Key | What it does |
+|---|---|
+| `F` | Find repos in another folder and pick from the list |
+| `A` | Add one repo by its full path |
+| `C` | Change a repo's path (you moved or re-cloned it) |
+| `R` | Remove a repo from Claude's list (the folder itself is not touched) |
+| `S` / `Q` | Save and finish / quit without saving |
+
+Change your repos any time, without the tool checks:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Repos
+```
+Restart Claude afterwards. Your own projects have no team notes in `repos\`; Claude builds a module map for one the first time it needs it. That map stays on your machine (git ignores it).
 
 ## Every ticket: two commands
 
@@ -73,9 +90,9 @@ Next day, or after `/clear`: run the same command again and it carries on from w
 | `templates\manual-test.html` | The manual test sheet (Claude fills in only the test data) |
 | `.claude\settings.json` | Blocks reading `appsettings*.json` and `.env`, `git push`, and `dotnet build/run/test`. Asks before `git commit` and before anything that throws away uncommitted work. Lets Claude write ticket notes and run read-only git without asking. |
 | `tickets\_template\` | Notes files Claude adds to each ticket |
-| `setup.ps1` | Checks your tools and writes your repo paths for Claude. Safe to run again. |
+| `setup.ps1` | Checks your tools and lets you add, change or remove the repos Claude works in. Safe to run again; `-Repos` skips the tool checks. |
 
-Your `tickets\` folders and `settings.local.json` stay on your machine (see `.gitignore`).
+Your `tickets\` folders, `settings.local.json` and the `repos\` notes for your own projects stay on your machine (see `.gitignore`).
 
 ## Getting updates
 ```powershell

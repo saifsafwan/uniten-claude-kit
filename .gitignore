@@ -5,3 +5,14 @@ CLAUDE.local.md
 # Your tickets stay on your machine; only the template is shared
 tickets/*
 !tickets/_template/
+
+# Notes and maps for your own projects stay on your machine; only the team apps are shared
+repos/*
+!repos/UNITEN365.md
+!repos/UNITEN365-modules.md
+!repos/Info365.md
+!repos/Info365-modules.md
+!repos/CPOnline.md
+!repos/CPOnline-modules.md
+!repos/OldSystem.md
+!repos/OldSystem-modules.md
